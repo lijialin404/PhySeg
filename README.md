@@ -16,11 +16,7 @@ Official implementation of **Progressively Refining SAM for Accurate Phytoplankt
 ---
 ![PhySegD](fig/figure_sample.jpg)
 ---
-## Installation
-```bash
-conda create -n physeg python=3.12.13 -y
-conda activate physeg
-python -m pip install -r requirements.txt
+
 ```
 ## Weights and dataset
 You can download our model weights and dataset using the links below.
@@ -62,6 +58,13 @@ data/PhySegD/
     ├── val/
     └── test/
 ```
+
+## Installation
+```bash
+conda create -n physeg python=3.12.13 -y
+conda activate physeg
+python -m pip install -r requirements.txt
+
 ## Framework: PhySeg
 ### 1) Two-stage training
 Run both commands from the repository root. Before training, set `DATA_ROOT` to your PhySegD directory and `SAM2_CHECKPOINT` to the path of `sam2.1_hiera_large.pt` in `train/__init__.py`.
