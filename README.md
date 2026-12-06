@@ -31,6 +31,7 @@ You can download our model weights and dataset using the links below.
 | `weights/stageBPR/` | Fine-tuned BPR checkpoints (`iter_160000.pth`) |
 | `weights/stage2_abR/` | PhySeg ablation checkpoints with a mask update only at the final stage |
 | `weights/_yolo26/` | YOLO26s detector weights for generating box prompts |
+
 To evaluate the original PhySeg model, use `weights/stage2/paper/best.pt`. For a retrained model, use the corresponding seed folder, e.g., `weights/stage2/seed_0/best.pt`. Both use the pretrained SAM2.1 Large backbone (`sam2.1_hiera_large.pt`), whose path is set by `SAM2_CHECKPOINT` in `train/__init__.py`.
 
 **For dataset.** PhySegD extends PMID2019 with **11,990 manually annotated instance masks across 9,824 images**, covering **15 genus-level categories**.
@@ -40,7 +41,9 @@ To evaluate the original PhySeg model, use `weights/stage2/paper/best.pt`. For a
 | Validation | 1,968 | 2,395 |
 | Test | 976 | 1,217 |
 | **Total** | **9,824** | **11,990** |
+
 Organize the COCO-format dataset as follows:
+
 ```text
 data/PhySegD/
 ├── annotations/
@@ -55,22 +58,31 @@ data/PhySegD/
 
 ## Framework: PhySeg
 ### 1) Installation
+
 ```bash
 conda create -n physeg python=3.12.13 -y
 conda activate physeg
 python -m pip install -r requirements.txt
 ```
+
 ### 2) Two-stage training
+
 Run both commands from the repository root. Before training, set `DATA_ROOT` to your PhySegD directory and `SAM2_CHECKPOINT` to the path of `sam2.1_hiera_large.pt` in `train/__init__.py`.
+
 #### Stage 1. LoRA adaptation
+
 ```bash
 python -m train.stage1.train
 ```
+
 #### Stage 2. Progressive refinement
+
 ```bash
 python -m train.stage2.train
 ```
+
 ### 3) Evaluation
+
 The `eval/` directory contains scripts for evaluating SAM2+LoRA, PhySeg, and the comparison methods on PhySegD. Five-seed test results and code are reported in [eval/README.md](eval/README.md).
 
 ## Citation
