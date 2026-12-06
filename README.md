@@ -22,7 +22,10 @@ conda create -n physeg python=3.12.13 -y
 conda activate physeg
 python -m pip install -r requirements.txt
 ```
-**Weights and dataset:** [Baidu Netdisk](https://pan.baidu.com/s/1JG6GgShm_nqAKz8wGFUynw?pwd=1234) · Extraction code: `1234`
+**Weights and dataset:**
+
+- [Google Drive](https://drive.google.com/drive/folders/1d2GD9iq-gfpvJN87MiyIyzhT18dSqpii?usp=sharing)
+- [Baidu Netdisk](https://pan.baidu.com/s/1JG6GgShm_nqAKz8wGFUynw?pwd=1234) · Extraction code: `1234`
 
 ## Dataset: PhySegD
 PhySegD extends PMID2019 with **11,990 manually annotated instance masks across 9,824 images**, covering **15 genus-level categories**.
