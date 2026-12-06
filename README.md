@@ -17,7 +17,6 @@ Official implementation of **Progressively Refining SAM for Accurate Phytoplankt
 ![PhySegD](fig/figure_sample.jpg)
 ---
 
-```
 ## Weights and dataset
 You can download our model weights and dataset using the links below.
 - [Google Drive](https://drive.google.com/drive/folders/1d2GD9iq-gfpvJN87MiyIyzhT18dSqpii?usp=sharing)
@@ -64,6 +63,7 @@ data/PhySegD/
 conda create -n physeg python=3.12.13 -y
 conda activate physeg
 python -m pip install -r requirements.txt
+```
 
 ## Framework: PhySeg
 ### 1) Two-stage training
