@@ -19,7 +19,8 @@ def physeg_predictor(cfg, lora, head, device):
 
 
 if __name__ == "__main__":
-    run_test("PhySeg", "stage2", physeg_predictor, seed=4)
+    run_test("PhySeg", "stage2", physeg_predictor, seed="paper")
+    # run_test("PhySeg", "stage2", physeg_predictor, seed="0")
 
 # PhySeg seed=0  mIoU=91.92%  Dice=95.70%  BF1=68.51%  BF2=84.24%  BF4=95.35%
 # PhySeg seed=1  mIoU=91.98%  Dice=95.74%  BF1=68.44%  BF2=84.08%  BF4=95.30%
