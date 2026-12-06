@@ -23,7 +23,7 @@ conda activate physeg
 python -m pip install -r requirements.txt
 ```
 ## Weights and dataset
-
+You can download our model weights and dataset using the links below.
 - [Google Drive](https://drive.google.com/drive/folders/1d2GD9iq-gfpvJN87MiyIyzhT18dSqpii?usp=sharing)
 - [Baidu Netdisk](https://pan.baidu.com/s/1JG6GgShm_nqAKz8wGFUynw?pwd=1234) · Extraction code: `1234`
 
