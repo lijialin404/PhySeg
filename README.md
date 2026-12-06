@@ -48,15 +48,18 @@ data/PhySegD/
     └── test/
 ```
 ## Framework: PhySeg
-### Training consists of two stages. 
-**Stage 1: LoRA Adaptation**
+### Two-stage training
+Run both commands from the repository root. Before training, set `DATA_ROOT` to your PhySegD directory and `SAM2_CHECKPOINT` to the path of `sam2.1_hiera_large.pt` in `train/__init__.py`.
+#### Stage 1. LoRA adaptation
 ```bash
-python train.py --stage lora --data-root data/PhySegD --output-dir runs/lora
+python -m train.stage1.train
 ```
-**Stage 2: Progressive Refinement**
+
+#### Stage 2. Progressive refinement
 ```bash
-python train.py --stage refiner --data-root data/PhySegD --lora-checkpoint runs/lora/best.pt --output-dir runs/refiner
+python -m train.stage2.train
 ```
+
 ### Run these commands from the repository root.
 **Test set:**
 ```bash
