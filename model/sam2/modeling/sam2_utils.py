@@ -1,14 +1,11 @@
 # Copyright (c) Meta Platforms, Inc. and affiliates.
 # All rights reserved.
-#
-# This file contains only the utility layers used by the image-only SAM 2
-# backbone and decoder.
 
-from __future__ import annotations
+# This source code is licensed under the license found in the
+# LICENSE file in the root directory of this source tree.
 
 import torch
 from torch import nn
-
 
 class DropPath(nn.Module):
     def __init__(self, drop_prob: float = 0.0, scale_by_keep: bool = True) -> None:
@@ -25,7 +22,6 @@ class DropPath(nn.Module):
         if keep_prob > 0.0 and self.scale_by_keep:
             random_tensor.div_(keep_prob)
         return inputs * random_tensor
-
 
 class MLP(nn.Module):
     def __init__(
@@ -58,7 +54,6 @@ class MLP(nn.Module):
                 else layer(output)
             )
         return torch.sigmoid(output) if self.sigmoid_output else output
-
 
 class LayerNorm2d(nn.Module):
     def __init__(self, num_channels: int, eps: float = 1.0e-6) -> None:

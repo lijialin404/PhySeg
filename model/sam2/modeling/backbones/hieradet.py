@@ -22,10 +22,8 @@ from model.sam2.modeling.sam2_utils import DropPath, MLP
 def do_pool(x: torch.Tensor, pool: nn.Module, norm: nn.Module = None) -> torch.Tensor:
     if pool is None:
         return x
-    # (B, H, W, C) -> (B, C, H, W)
     x = x.permute(0, 3, 1, 2)
     x = pool(x)
-    # (B, C, H', W') -> (B, H', W', C)
     x = x.permute(0, 2, 3, 1)
     if norm:
         x = norm(x)
@@ -52,31 +50,25 @@ class MultiScaleAttention(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         B, H, W, _ = x.shape
-        # qkv with shape (B, H * W, 3, nHead, C)
         qkv = self.qkv(x).reshape(B, H * W, 3, self.num_heads, -1)
-        # q, k, v with shape (B, H * W, nheads, C)
         q, k, v = torch.unbind(qkv, 2)
 
-        # Q pooling (for downsample at stage changes)
         if self.q_pool:
             q = do_pool(q.reshape(B, H, W, -1), self.q_pool)
-            H, W = q.shape[1:3]  # downsampled shape
+            H, W = q.shape[1:3]
             q = q.reshape(B, H * W, self.num_heads, -1)
 
-        # Torch's SDPA expects [B, nheads, H*W, C] so we transpose
         x = F.scaled_dot_product_attention(
             q.transpose(1, 2),
             k.transpose(1, 2),
             v.transpose(1, 2),
         )
-        # Transpose back
         x = x.transpose(1, 2)
         x = x.reshape(B, H, W, -1)
 
         x = self.proj(x)
 
         return x
-
 
 class MultiScaleBlock(nn.Module):
     def __init__(
@@ -87,13 +79,11 @@ class MultiScaleBlock(nn.Module):
         mlp_ratio: float = 4.0,
         drop_path: float = 0.0,
         norm_layer: Union[nn.Module, str] = "LayerNorm",
-        q_stride: Tuple[int, int] = None,  # 池化缩小倍数
+        q_stride: Tuple[int, int] = None,
         act_layer: nn.Module = nn.GELU,
         window_size: int = 0,
     ):
         super().__init__()
-        # norm_layer = "BatchNorm2d"，那么 getattr(nn, "BatchNorm2d") 就等价于直接写 nn.BatchNorm2d。
-        # 这避免了写一大堆 if-elif-else 来判断层类型。
         if isinstance(norm_layer, str):
             norm_layer = partial(getattr(nn, norm_layer), eps=1e-6)
 
@@ -108,7 +98,7 @@ class MultiScaleBlock(nn.Module):
             self.pool = nn.MaxPool2d(
                 kernel_size=q_stride,
                 stride=q_stride,
-                ceil_mode=False,  # ceil 天花板 floor 地板
+                ceil_mode=False,
             )
 
         self.attn = MultiScaleAttention(
@@ -132,23 +122,19 @@ class MultiScaleBlock(nn.Module):
             self.proj = nn.Linear(dim, dim_out)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        shortcut = x  # B, H, W, C
+        shortcut = x
         x = self.norm1(x)
 
-        # Skip connection
         if self.dim != self.dim_out:
             shortcut = do_pool(self.proj(x), self.pool)
 
-        # Window partition
         window_size = self.window_size
         if window_size > 0:
             H, W = x.shape[1], x.shape[2]
             x, pad_hw = window_partition(x, window_size)
 
-        # Window Attention + Q Pooling (if stage change)
         x = self.attn(x)
         if self.q_stride:
-            # Shapes have changed due to Q pooling
             window_size = self.window_size // self.q_stride[0]
             H, W = shortcut.shape[1:3]
 
@@ -156,50 +142,42 @@ class MultiScaleBlock(nn.Module):
             pad_w = (window_size - W % window_size) % window_size
             pad_hw = (H + pad_h, W + pad_w)
 
-        # Reverse window partition
         if self.window_size > 0:
             x = window_unpartition(x, window_size, pad_hw, (H, W))
 
         x = shortcut + self.drop_path(x)
-        # MLP
         x = x + self.drop_path(self.mlp(self.norm2(x)))
         return x
 
-
 class Hiera(nn.Module):
-    "Reference: https://arxiv.org/abs/2306.00989"
-
     def __init__(
         self,
-        embed_dim: int = 96,  # initial embed dim
-        num_heads: int = 1,  # initial number of heads
-        drop_path_rate: float = 0.0,  # stochastic depth
-        q_pool: int = 3,  # number of q_pool stages
-        q_stride: Tuple[int, int] = (2, 2),  # downsample stride bet. stages
-        stages: Tuple[int, ...] = (2, 3, 16, 3),  # blocks per stage
-        dim_mul: float = 2.0,  # dim_mul factor at stage shift
-        head_mul: float = 2.0,  # head_mul factor at stage shift
+        embed_dim: int = 96,
+        num_heads: int = 1,
+        drop_path_rate: float = 0.0,
+        q_pool: int = 3,
+        q_stride: Tuple[int, int] = (2, 2),
+        stages: Tuple[int, ...] = (2, 3, 16, 3),
+        dim_mul: float = 2.0,
+        head_mul: float = 2.0,
         window_pos_embed_bkg_spatial_size: Tuple[int, int] = (14, 14),
-        # window size per stage, when not using global att.
         window_spec: Tuple[int, ...] = (
             8,
             4,
             14,
             7,
         ),
-        # global attn in these blocks
         global_att_blocks: Tuple[int, ...] = (
             12,
             16,
             20,
         ),
-        return_interm_layers=True,  # return feats from every stage
+        return_interm_layers=True,
     ):
         super().__init__()
 
         assert len(stages) == len(window_spec)
         self.window_spec = window_spec
-
         depth = sum(stages)
         self.q_stride = q_stride
         self.stage_ends = [sum(stages[:i]) - 1 for i in range(1, len(stages) + 1)]
@@ -209,10 +187,7 @@ class Hiera(nn.Module):
         self.patch_embed = PatchEmbed(
             embed_dim=embed_dim,
         )
-        # Which blocks have global att?
         self.global_att_blocks = global_att_blocks
-
-        # Windowed positional embedding (https://arxiv.org/abs/2311.05613)
         self.window_pos_embed_bkg_spatial_size = window_pos_embed_bkg_spatial_size
         self.pos_embed = nn.Parameter(
             torch.zeros(1, embed_dim, *self.window_pos_embed_bkg_spatial_size)
@@ -223,16 +198,12 @@ class Hiera(nn.Module):
 
         dpr = [
             x.item() for x in torch.linspace(0, drop_path_rate, depth)
-        ]  # stochastic depth decay rule
-
+        ]
         cur_stage = 1
         self.blocks = nn.ModuleList()
 
         for i in range(depth):
             dim_out = embed_dim
-            # lags by a block, so first block of
-            # next stage uses an initial window size
-            # of previous stage and final window size of current stage
             window_size = self.window_spec[cur_stage - 1]
 
             if self.global_att_blocks is not None:
@@ -272,43 +243,20 @@ class Hiera(nn.Module):
         return pos_embed
 
     def forward(self, x: torch.Tensor) -> List[torch.Tensor]:
-        query_gate_controller = getattr(self, "query_gate_controller", None)
-        query_gates = (
-            query_gate_controller(x) if query_gate_controller is not None else None
-        )
         x = self.patch_embed(x)
-        # x: (B, H, W, C)
-
-        # Add pos embed
         x = x + self._get_pos_embed(x.shape[1:3])
-
         outputs = []
         for i, blk in enumerate(self.blocks):
-            adapter = blk.attn.qkv
-            gate_column = (
-                query_gate_controller.block_to_column.get(i)
-                if query_gate_controller is not None
-                else None
-            )
-            if gate_column is not None and hasattr(adapter, "runtime_query_gate"):
-                adapter.runtime_query_gate = query_gates[:, gate_column]
-            try:
-                x = blk(x)
-            finally:
-                if hasattr(adapter, "runtime_query_gate"):
-                    adapter.runtime_query_gate = None
+            x = blk(x)
             if (i == self.stage_ends[-1]) or (
                 i in self.stage_ends and self.return_interm_layers
             ):
                 feats = x.permute(0, 3, 1, 2)
                 outputs.append(feats)
-
         return outputs
 
     def get_layer_id(self, layer_name):
-        # https://github.com/microsoft/unilm/blob/master/beit/optim_factory.py#L33
         num_layers = self.get_num_layers()
-
         if layer_name.find("rel_pos") != -1:
             return num_layers + 1
         elif layer_name.find("pos_embed") != -1:

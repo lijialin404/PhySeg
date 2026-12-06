@@ -1,27 +1,16 @@
-"""Fixed 128/256/512 ROI refinement over frozen SAM2 features."""
-
-from __future__ import annotations
-
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
-
 import torch
 import torch.nn.functional as F
 from torch import nn
-
 from utils.geometry import _crop_grid, _inverse_grid
 from types import SimpleNamespace
-
-if TYPE_CHECKING:
-    from model.sam2.modeling.sam.mask_decoder import SingleMaskDecoderFeatures
-
+from model.sam2.modeling.sam.mask_decoder import SingleMaskDecoderFeatures
 
 def _group_count(channels: int) -> int:
     for groups in (8, 4, 2, 1):
         if channels % groups == 0:
             return groups
     return 1
-
 
 class ConvNormAct(nn.Sequential):
     def __init__(
@@ -46,7 +35,6 @@ class ConvNormAct(nn.Sequential):
             nn.GELU(),
         )
 
-
 class MultiScaleContext(nn.Module):
     def __init__(self, channels: int) -> None:
         super().__init__()
@@ -61,10 +49,7 @@ class MultiScaleContext(nn.Module):
             merged = merged + branch(inputs)
         return self.merge(merged)
 
-
 class RefinementStage(nn.Module):
-    """Predict one signed residual conditioned on the current logits."""
-
     def __init__(self, in_channels: int, width: int) -> None:
         super().__init__()
         logit_width = max(width // 4, 8)
@@ -93,7 +78,6 @@ class RefinementStage(nn.Module):
         state = self.output_projection(state + self.context(state))
         return state, self.residual_head(state)
 
-
 @dataclass(frozen=True)
 class SpatialRefineOutput:
     logits: torch.Tensor
@@ -101,7 +85,6 @@ class SpatialRefineOutput:
     residual: torch.Tensor
     roi_boxes: torch.Tensor
     stage_sizes: tuple[int, ...]
-
 
 def expand_boxes(
     boxes: torch.Tensor,
@@ -123,10 +106,7 @@ def expand_boxes(
     top = torch.minimum(top, bottom - 1)
     return torch.stack((left, top, right, bottom), dim=1)
 
-
-class ReferenceHead(nn.Module):
-    """Semantic-to-structure-to-detail refinement with fixed 128/256/512 ROI sizes."""
-
+class Refiner(nn.Module):
     def __init__(
         self,
         *,
@@ -277,7 +257,6 @@ class ReferenceHead(nn.Module):
     @torch.no_grad()
     def extract_frozen_inputs(self, model, images, boxes):
         captured = []
-
         def capture(module, inputs, output):
             captured.append(output.detach().permute(0, 3, 1, 2).contiguous())
 
@@ -363,90 +342,3 @@ class ReferenceHead(nn.Module):
             stage_sizes=sizes,
         )
         return output
-
-
-class Block1Head(ReferenceHead):
-    """Full evaluation path; arithmetic order matches the saved paper evaluation."""
-    def __init__(self, *, width=64, max_logit_residual=8.0):
-        super().__init__(width=width, max_logit_residual=max_logit_residual)
-        self.active_stages = (0, 1, 2)
-        self.use_block1 = True
-        self.transfer_state = True
-        self.stages = nn.ModuleDict({str(i): stage for i, stage in enumerate(self.stages)})
-
-    def forward(self, coarse_logits, roi_boxes, output_size, *, decoder_features):
-        height, width = map(int, output_size)
-        base = F.interpolate(
-            coarse_logits.float(),
-            size=(height, width),
-            mode="bilinear",
-            align_corners=False,
-        )
-        features = decoder_features
-        if self.use_block1:
-            detail512 = self.encoder_detail(
-                self._sample(features.encoder_detail, roi_boxes, 512, height, width)
-            )
-        cumulative, state = None, None
-        for position, index in enumerate(self.active_stages):
-            size = (128, 256, 512)[index]
-
-            def crop(value):
-                return self._sample(value, roi_boxes, size, height, width)
-
-            if index == 0:
-                guidance = torch.cat(
-                    (
-                        self.sam16_projection(crop(features.embedding_16)),
-                        self.sam8_projection(crop(features.embedding_8)),
-                    ),
-                    dim=1,
-                )
-            elif index == 1:
-                guidance = self.structure_fusion(
-                    torch.cat(
-                        (
-                            self.sam8_projection(crop(features.embedding_8)),
-                            self.sam4_projection(crop(features.embedding_4)),
-                        ),
-                        dim=1,
-                    )
-                )
-            else:
-                guidance = self.sam4_projection(crop(features.embedding_4))
-            parts = []
-            if position > 0 and self.transfer_state:
-                parts.append(self._resize(state, size))
-            parts.append(guidance)
-            if self.use_block1:
-                parts.append(
-                    detail512 if size == 512 else self._resize(detail512, size)
-                )
-            inputs = torch.cat(parts, dim=1)
-            if index == 0:
-                inputs = self.semantic_seed(inputs)
-            stage_base = crop(base)
-            cumulative = (
-                torch.zeros_like(stage_base)
-                if cumulative is None
-                else self._resize(cumulative, size)
-            )
-            current = stage_base + cumulative
-            state, delta = self.stages[str(index)](inputs, current)
-            cumulative = cumulative + self.max_logit_residual * torch.tanh(delta)
-        grid, valid = _inverse_grid(roi_boxes.float(), height, width)
-        residual = F.grid_sample(
-            cumulative,
-            grid.to(cumulative.dtype),
-            mode="bilinear",
-            padding_mode="zeros",
-            align_corners=True,
-        )
-        residual = residual * valid.to(residual.dtype)
-        return SpatialRefineOutput(
-            base + residual.float(),
-            base,
-            residual.float(),
-            roi_boxes.float(),
-            self.stage_sizes,
-        )

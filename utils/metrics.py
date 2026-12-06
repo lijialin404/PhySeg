@@ -4,11 +4,9 @@ DAVIS source: https://github.com/davisvideochallenge/davis2017-evaluation
 The original metric formulas are preserved when combining these helpers.
 """
 from collections import defaultdict
-
 import math
 import numpy as np
 import cv2
-
 
 def db_eval_iou(annotation, segmentation, void_pixels=None):
     """ Compute region similarity as the Jaccard Index.
@@ -32,7 +30,6 @@ def db_eval_iou(annotation, segmentation, void_pixels=None):
     else:
         void_pixels = np.zeros_like(segmentation)
 
-    # Intersection between all sets
     inters = np.sum((segmentation & annotation) & np.logical_not(void_pixels), axis=(-2, -1))
     union = np.sum((segmentation | annotation) & np.logical_not(void_pixels), axis=(-2, -1))
 
@@ -42,7 +39,6 @@ def db_eval_iou(annotation, segmentation, void_pixels=None):
     else:
         j[np.isclose(union, 0)] = 1
     return j
-
 
 def db_eval_boundary(annotation, segmentation, void_pixels=None, bound_th=0.008):
     assert annotation.shape == segmentation.shape
@@ -59,7 +55,6 @@ def db_eval_boundary(annotation, segmentation, void_pixels=None, bound_th=0.008)
     else:
         raise ValueError(f'db_eval_boundary does not support tensors with {annotation.ndim} dimensions')
     return f_res
-
 
 def f_measure(foreground_mask, gt_mask, void_pixels=None, bound_th=0.008):
     """
@@ -125,7 +120,6 @@ def f_measure(foreground_mask, gt_mask, void_pixels=None, bound_th=0.008):
 
     return F
 
-
 def _seg2bmap(seg, width=None, height=None):
     """
     From a segmentation, compute a binary boundary map with 1 pixel wide
@@ -184,14 +178,7 @@ def _seg2bmap(seg, width=None, height=None):
 
     return bmap
 
-
-
-    # Run using to profile code: python -m cProfile -o f_measure.prof metrics.py
-    #                            snakeviz f_measure.prof
-
-
 KEYS = ('iou', 'dice', 'bf_1', 'bf_2', 'bf_4')
-
 
 def score(pred, gt, meta):
     inter = int((pred & gt).sum())
@@ -199,7 +186,6 @@ def score(pred, gt, meta):
     area = int(pred.sum() + gt.sum())
     return dict(meta, iou=inter / max(union, 1), dice=2 * inter / max(area, 1),
                 **{f'bf_{t}': float(db_eval_boundary(gt, pred, bound_th=t)) for t in (1, 2, 4)})
-
 
 def summarize(rows):
     classes = defaultdict(list)

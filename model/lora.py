@@ -1,16 +1,10 @@
-"""Independent Q/V low-rank updates; Key and the fused base weights stay frozen."""
-
 import math
 import torch
 from torch import nn
 from model.sam2.build_sam import build_sam2
 
-
 class QueryValueLoRALinear(nn.Module):
-    """Frozen fused QKV linear with independent Q/V LoRA."""
-
     factor_names = ("lora_a_q", "lora_b_q", "lora_a_v", "lora_b_v")
-
     def __init__(
         self,
         base: nn.Linear,
@@ -29,7 +23,6 @@ class QueryValueLoRALinear(nn.Module):
         self.dropout = nn.Dropout(dropout) if dropout else nn.Identity()
         self.qkv_features = base.out_features // 3
         self.layer_name = str(layer_name)
-
         kwargs = {"device": base.weight.device, "dtype": base.weight.dtype}
         self.lora_a_q = nn.Linear(base.in_features, self.rank, bias=False, **kwargs)
         self.lora_b_q = nn.Linear(self.rank, self.qkv_features, bias=False, **kwargs)
@@ -48,7 +41,6 @@ class QueryValueLoRALinear(nn.Module):
         query = query + self.lora_b_q(self.lora_a_q(dropped)) * self.scaling
         value = value + self.lora_b_v(self.lora_a_v(dropped)) * self.scaling
         return torch.cat((query, key, value), dim=-1)
-
 
 def build_model(cfg, device="cuda"):
     model = build_sam2(
@@ -69,17 +61,8 @@ def build_model(cfg, device="cuda"):
         if isinstance(module, QueryValueLoRALinear):
             for factor in module.factor_names:
                 getattr(module, factor).weight.requires_grad_(True)
-    set_pure_lora_mode(model, False)
-    return model
-
-
-def set_pure_lora_mode(model, training):
-    # Only LoRA dropout changes mode. The pretrained backbone/decoder remain in eval.
     model.eval()
-    for module in model.modules():
-        if isinstance(module, QueryValueLoRALinear):
-            module.dropout.train(training)
-
+    return model
 
 def lora_state_dict(model):
     return {
@@ -89,7 +72,6 @@ def lora_state_dict(model):
             tuple(f".{factor}.weight" for factor in QueryValueLoRALinear.factor_names)
         )
     }
-
 
 def load_lora_state(model, state):
     suffixes = tuple(

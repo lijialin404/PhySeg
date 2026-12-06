@@ -1,8 +1,8 @@
-"""Load the image components of an official SAM2.1 Large checkpoint."""
+# This source code is licensed under the license found in the
+# LICENSE file in the root directory of this source tree.
 
 import torch
 from model.sam2.image_model import SAM2BoxModel
-
 
 def build_sam2(checkpoint_path, *, device="cuda", image_size=1024):
     model = SAM2BoxModel(

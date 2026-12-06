@@ -12,9 +12,7 @@ import numpy as np
 import torch
 from torch import nn
 
-
 class PositionEmbeddingSine(nn.Module):
-    "This is a more standard version of the position embedding, very similar to the one"
 
     def __init__(
         self,
@@ -22,8 +20,6 @@ class PositionEmbeddingSine(nn.Module):
         temperature: int = 10000,
         normalize: bool = True,
         scale: Optional[float] = None,
-        # Following settings only relevant
-        # for warmping up cache for compilation
         warmup_cache: bool = True,
         image_size: int = 1024,
         strides: Tuple[int] = (4, 8, 16, 32),
@@ -41,14 +37,12 @@ class PositionEmbeddingSine(nn.Module):
 
         self.cache = {}
         if warmup_cache and torch.cuda.is_available():
-            # Warmup cache for cuda, to help with compilation
             device = torch.device("cuda")
             for stride in strides:
                 cache_key = (image_size // stride, image_size // stride)
                 self._pe(1, device, *cache_key)
 
     def _encode_xy(self, x, y):
-        # The positions are expected to be normalized
         assert len(x) == len(y) and x.ndim == y.ndim == 1
         x_embed = x * self.scale
         y_embed = y * self.scale
@@ -72,7 +66,7 @@ class PositionEmbeddingSine(nn.Module):
         pos = torch.cat((pos_y, pos_x, h[:, None], w[:, None]), dim=1)
         return pos
 
-    encode = encode_boxes  # Backwards compatibility
+    encode = encode_boxes
 
     @torch.no_grad()
     def encode_points(self, x, y, labels):
@@ -126,9 +120,7 @@ class PositionEmbeddingSine(nn.Module):
         cache_key = (x.shape[-2], x.shape[-1])
         return self._pe(B, x.device, *cache_key)
 
-
 class PositionEmbeddingRandom(nn.Module):
-    "Positional encoding using random spatial frequencies."
 
     def __init__(self, num_pos_feats: int = 64, scale: Optional[float] = None) -> None:
         super().__init__()
@@ -140,16 +132,12 @@ class PositionEmbeddingRandom(nn.Module):
         )
 
     def _pe_encoding(self, coords: torch.Tensor) -> torch.Tensor:
-        """Positionally encode points that are normalized to [0,1]."""
-        # assuming coords are in [0, 1]^2 square and have d_1 x ... x d_n x 2 shape
         coords = 2 * coords - 1
         coords = coords @ self.positional_encoding_gaussian_matrix
         coords = 2 * np.pi * coords
-        # outputs d_1 x ... x d_n x C shape
         return torch.cat([torch.sin(coords), torch.cos(coords)], dim=-1)
 
     def forward(self, size: Tuple[int, int]) -> torch.Tensor:
-        """Generate positional encoding for a grid of the specified size."""
         h, w = size
         device: Any = self.positional_encoding_gaussian_matrix.device
         grid = torch.ones((h, w), device=device, dtype=torch.float32)
@@ -159,13 +147,12 @@ class PositionEmbeddingRandom(nn.Module):
         x_embed = x_embed / w
 
         pe = self._pe_encoding(torch.stack([x_embed, y_embed], dim=-1))
-        return pe.permute(2, 0, 1)  # C x H x W
+        return pe.permute(2, 0, 1)
 
     def forward_with_coords(
         self, coords_input: torch.Tensor, image_size: Tuple[int, int]
     ) -> torch.Tensor:
-        """Positionally encode points that are not normalized to [0,1]."""
         coords = coords_input.clone()
         coords[:, :, 0] = coords[:, :, 0] / image_size[1]
         coords[:, :, 1] = coords[:, :, 1] / image_size[0]
-        return self._pe_encoding(coords.to(torch.float))  # B x N x C
+        return self._pe_encoding(coords.to(torch.float))

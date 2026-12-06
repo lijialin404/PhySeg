@@ -1,7 +1,8 @@
 # Copyright (c) Meta Platforms, Inc. and affiliates.
 # All rights reserved.
 
-"""The box-only subset of SAM2's prompt encoder."""
+# This source code is licensed under the license found in the
+# LICENSE file in the root directory of this source tree.
 
 from __future__ import annotations
 
@@ -12,10 +13,7 @@ from torch import nn
 from model.sam2.modeling.position_encoding import PositionEmbeddingRandom
 from model.sam2.modeling.sam2_utils import LayerNorm2d
 
-
 class BoxPromptEncoder(nn.Module):
-    "Encode bounding boxes with pretrained corner embeddings."
-
     def __init__(
         self,
         *,
@@ -28,8 +26,6 @@ class BoxPromptEncoder(nn.Module):
         self.image_embedding_size = image_embedding_size
         self.input_image_size = input_image_size
         self.pe_layer = PositionEmbeddingRandom(embed_dim // 2)
-        # Preserve official indices 2/3 without retaining unused point-prompt
-        # parameters at indices 0/1.
         self.point_embeddings = nn.ModuleList(
             (
                 nn.Identity(),

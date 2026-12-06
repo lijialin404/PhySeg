@@ -1,4 +1,5 @@
-"""SAM2.1 image encoder and box-prompted mask decoder."""
+# This source code is licensed under the license found in the
+# LICENSE file in the root directory of this source tree.
 
 import contextlib
 import torch
@@ -10,7 +11,6 @@ from model.sam2.modeling.position_encoding import PositionEmbeddingSine
 from model.sam2.modeling.sam.mask_decoder import MaskDecoder, SingleMaskDecoderFeatures
 from model.sam2.modeling.sam.prompt_encoder import BoxPromptEncoder
 from model.sam2.modeling.sam.transformer import TwoWayTransformer
-
 
 class SAM2BoxModel(nn.Module):
     def __init__(
@@ -118,7 +118,6 @@ class SAM2BoxModel(nn.Module):
         boxes: torch.Tensor,
         encoder_trainable: bool = False,
     ) -> tuple[torch.Tensor, torch.Tensor, SingleMaskDecoderFeatures]:
-        """Expose the frozen target-conditioned /16, /8, and /4 pyramid."""
         image_embedding, high_resolution = self.encode_image(
             images,
             trainable=encoder_trainable,

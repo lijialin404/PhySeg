@@ -1,11 +1,6 @@
-"""Segmentation losses shared by both retained training methods."""
-
-from __future__ import annotations
-
 import torch
 import torch.nn.functional as F
 from model.sam2.postprocess import upsample_mask_logits
-
 
 def sigmoid_focal_loss(
     inputs: torch.Tensor,
@@ -26,7 +21,6 @@ def sigmoid_focal_loss(
         loss = alpha_t * loss
     return loss.flatten(2).mean(-1) / num_objects
 
-
 def dice_loss(
     inputs: torch.Tensor,
     targets: torch.Tensor,
@@ -37,7 +31,6 @@ def dice_loss(
     numerator = 2 * (probabilities * flattened_targets).sum(-1)
     denominator = probabilities.sum(-1) + flattened_targets.sum(-1)
     return (1 - (numerator + 1) / (denominator + 1)) / num_objects
-
 
 def segmentation_loss(logits, target, cfg):
     truth = target[:, None].float()
@@ -50,7 +43,6 @@ def segmentation_loss(logits, target, cfg):
         "focal_loss": focal,
         "dice_loss": dice,
     }
-
 
 def lora_loss(logits, target, predicted_iou, cfg):
     high_resolution = upsample_mask_logits(logits, target.shape[-2:])

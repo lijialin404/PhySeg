@@ -1,7 +1,4 @@
-"""ROI sampling grids in the original image coordinate system."""
-
 import torch
-
 
 def _crop_grid(
     rois: torch.Tensor,
@@ -22,7 +19,6 @@ def _crop_grid(
         ),
         dim=-1,
     )
-
 
 def _inverse_grid(
     rois: torch.Tensor,

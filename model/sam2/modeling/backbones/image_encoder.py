@@ -10,7 +10,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-
 class ImageEncoder(nn.Module):
     def __init__(
         self,
@@ -27,17 +26,11 @@ class ImageEncoder(nn.Module):
         )
 
     def forward(self, sample: torch.Tensor):
-        # Forward through backbone
         features, pos = self.neck(self.trunk(sample))
-        # Keep the complete pyramid available to downstream auxiliary heads.
-        # ``scalp`` still controls the public SAM2 image path below, so adding
-        # this key does not change any existing decoder input or checkpoint.
         all_features = features
         all_pos = pos
         if self.scalp > 0:
-            # Discard the lowest resolution features
             features, pos = features[: -self.scalp], pos[: -self.scalp]
-
         src = features[-1]
         output = {
             "vision_features": src,
@@ -48,10 +41,7 @@ class ImageEncoder(nn.Module):
         }
         return output
 
-
 class FpnNeck(nn.Module):
-    "A modified variant of Feature Pyramid Network (FPN) neck"
-
     def __init__(
         self,
         position_encoding: nn.Module,
@@ -64,7 +54,6 @@ class FpnNeck(nn.Module):
         fuse_type: str = "sum",
         fpn_top_down_levels: Optional[List[int]] = None,
     ):
-        "Initialize the neck"
         super().__init__()
         self.position_encoding = position_encoding
         self.convs = nn.ModuleList()
@@ -82,30 +71,19 @@ class FpnNeck(nn.Module):
                     padding=padding,
                 ),
             )
-
             self.convs.append(current)
         self.fpn_interp_model = fpn_interp_model
         assert fuse_type in ["sum", "avg"]
         self.fuse_type = fuse_type
-
-        # levels to have top-down features in its outputs
-        # e.g. if fpn_top_down_levels is [2, 3], then only outputs of level 2 and 3
-        # have top-down propagation, while outputs of level 0 and level 1 have only
-        # lateral features from the same backbone level.
         if fpn_top_down_levels is None:
-            # default is to have top-down features on all levels
             fpn_top_down_levels = range(len(self.convs))
         self.fpn_top_down_levels = list(fpn_top_down_levels)
 
     def forward(self, xs: List[torch.Tensor]):
-
         out = [None] * len(self.convs)
         pos = [None] * len(self.convs)
         assert len(xs) == len(self.convs)
-        # fpn forward pass
-        # see https://github.com/facebookresearch/detectron2/blob/main/detectron2/modeling/backbone/fpn.py
         prev_features = None
-        # forward in top-down order (from low to high resolution)
         n = len(self.convs) - 1
         for i in range(n, -1, -1):
             x = xs[i]
@@ -128,5 +106,4 @@ class FpnNeck(nn.Module):
             x_out = prev_features
             out[i] = x_out
             pos[i] = self.position_encoding(x_out).to(x_out.dtype)
-
         return out, pos
