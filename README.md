@@ -34,6 +34,13 @@ You can download our model weights and dataset using the links below.
 
 To evaluate the original PhySeg model, use `weights/stage2/paper/best.pt`. For a retrained model, use the corresponding seed folder, e.g., `weights/stage2/seed_0/best.pt`. Both use the pretrained SAM2.1 Large backbone (`sam2.1_hiera_large.pt`), whose path is set by `SAM2_CHECKPOINT` in `train/__init__.py`.
 
+## Installation
+```bash
+conda create -n physeg python=3.12.13 -y
+conda activate physeg
+python -m pip install -r requirements.txt
+```
+
 ## Dataset: PhySegD
 PhySegD extends PMID2019 with **11,990 manually annotated instance masks across 9,824 images**, covering **15 genus-level categories**.
 
@@ -56,13 +63,6 @@ data/PhySegD/
     ├── train/
     ├── val/
     └── test/
-```
-
-## Installation
-```bash
-conda create -n physeg python=3.12.13 -y
-conda activate physeg
-python -m pip install -r requirements.txt
 ```
 
 ## Framework: PhySeg
