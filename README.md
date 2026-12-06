@@ -48,7 +48,7 @@ data/PhySegD/
     └── test/
 ```
 ## Framework: PhySeg
-### Two-stage training
+### 1) Two-stage training
 Run both commands from the repository root. Before training, set `DATA_ROOT` to your PhySegD directory and `SAM2_CHECKPOINT` to the path of `sam2.1_hiera_large.pt` in `train/__init__.py`.
 #### Stage 1. LoRA adaptation
 ```bash
@@ -60,20 +60,8 @@ python -m train.stage1.train
 python -m train.stage2.train
 ```
 
-### Run these commands from the repository root.
-**Test set:**
-```bash
-python evaluate.py --data-root data/PhySegD --split test --output-dir results/test
-```
-**Validation set:**
-```bash
-python evaluate.py --data-root data/PhySegD --split val --output-dir results/val
-```
-**Place the standalone main-experiment checkpoint at:**
-```text
-checkpoints/physeg.pt
-```
-This single file contains the **SAM2.1 Large image backbone, LoRA parameters, and Refiner parameters**.
+### 2) Evaluation
+The `eval/` directory contains scripts for evaluating SAM2+LoRA, PhySeg, and the comparison methods on PhySegD. Five-seed test results and code are reported in [eval/README.md](eval/README.md).
 
 ## Citation
 ```bibtex
