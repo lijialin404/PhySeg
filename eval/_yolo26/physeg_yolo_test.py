@@ -1,5 +1,3 @@
-"""Evaluate YOLO-prompted PhySeg masks on PhySegD test with COCO segmentation AP."""
-
 from eval.common import load_predictor
 from eval.stage2.physeg_test import physeg_predictor
 from train import DATA_ROOT
