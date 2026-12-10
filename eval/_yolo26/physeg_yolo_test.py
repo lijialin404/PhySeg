@@ -2,7 +2,7 @@ from eval.common import load_predictor
 from eval.stage2.physeg_test import physeg_predictor
 from train import DATA_ROOT
 from utils.data import roi_box_from_prompt
-from .yolo_mask_eval import make_parser, run_test
+from .common.py import make_parser, run_test
 
 
 def load_physeg(seed, device):
