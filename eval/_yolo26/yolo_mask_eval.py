@@ -1,4 +1,4 @@
-"""Shared YOLO prompts and COCO segmentation AP for the PhySegD test split."""
+"""Shared code for ./physeg_yolo_test.py"""
 
 import argparse
 from contextlib import redirect_stdout
