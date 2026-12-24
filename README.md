@@ -26,7 +26,7 @@ You can download our model weights and dataset using the links below.
 | Directory | Contents |
 | --- | --- |
 | `weights/stage1/` | SAM2+LoRA adapters |
-| `weights/stage2/` | PhySeg refiner checkpoints with their corresponding LoRA adapters |
+| `weights/stage2/` | PhySeg refiner checkpoints with LoRA |
 | `weights/stagehq/` | Fine-tuned HQ-SAM2 checkpoints |
 | `weights/stageBPR/` | Fine-tuned BPR checkpoints|
 | `weights/stage2_abR/` | PhySeg ablation checkpoints with a mask update only at the final stage |
