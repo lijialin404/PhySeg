@@ -25,8 +25,8 @@ You can download our model weights and dataset using the links below.
 **For weights.** Please extract the checkpoint archives into `weights/` at the repository root. The `paper/` folders contain the original checkpoints used in Table 2. The `seed_0/` through `seed_4/` folders contain checkpoints from the five retraining runs.
 | Directory | Contents |
 | --- | --- |
-| `weights/stage1/` | SAM2+LoRA adapters |
-| `weights/stage2/` | PhySeg refiner checkpoints with LoRA |
+| `weights/stage1/` | SAM2+LoRA checkpoints |
+| `weights/stage2/` | Fine-tuned PhySeg refiner checkpoints |
 | `weights/stagehq/` | Fine-tuned HQ-SAM2 checkpoints |
 | `weights/stageBPR/` | Fine-tuned BPR checkpoints|
 | `weights/stage2_abR/` | PhySeg ablation checkpoints with a mask update only at the final stage |
